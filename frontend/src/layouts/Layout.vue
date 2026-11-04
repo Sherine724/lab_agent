@@ -28,25 +28,39 @@
       <el-container>
         <el-aside width="220px">
           <el-menu router style="height: 100%" :default-active="$route.path">
-            <el-menu-item index="/manager/home">
-              <el-icon><icon-menu /></el-icon>
-              <span>系统首页</span>
-            </el-menu-item>
+            <template v-if="userInfo?.role === 'admin'">
+              <el-menu-item index="/manager/home">
+                <el-icon><icon-menu /></el-icon>
+                <span>系统首页</span>
+              </el-menu-item>
 
-            <el-menu-item index="/manager/lib">
-              <el-icon><House /></el-icon>
-              <span>实验室管理</span>
-            </el-menu-item>
+              <el-menu-item index="/manager/lib">
+                <el-icon><House /></el-icon>
+                <span>实验室管理</span>
+              </el-menu-item>
 
-            <el-menu-item index="/manager/equ">
-              <el-icon><Location /></el-icon>
-              <span>设备管理列表</span>
-            </el-menu-item>
+              <el-menu-item index="/manager/equ">
+                <el-icon><Location /></el-icon>
+                <span>设备管理列表</span>
+              </el-menu-item>
 
-            <el-menu-item index="/manager/user">
-              <el-icon><Setting /></el-icon>
-              <span>用户管理</span>
-            </el-menu-item>
+              <el-menu-item index="/manager/user">
+                <el-icon><Setting /></el-icon>
+                <span>用户管理</span>
+              </el-menu-item>
+            </template>
+
+            <template v-else>
+              <el-menu-item index="/student/labs">
+                <el-icon><House /></el-icon>
+                <span>实验室预约</span>
+              </el-menu-item>
+
+              <el-menu-item index="/student/reservations">
+                <el-icon><Clock /></el-icon>
+                <span>我的预约</span>
+              </el-menu-item>
+            </template>
           </el-menu>
         </el-aside>
         <el-main>
@@ -59,7 +73,7 @@
 
 <script setup>
 import { useRouter } from 'vue-router'
-import { House, Menu as IconMenu, Location, Setting } from '@element-plus/icons-vue'
+import { House, Menu as IconMenu, Location, Setting, Clock } from '@element-plus/icons-vue'
 import { logout } from '@/utils/auth'
 import { useUser } from '@/utils/user'
 

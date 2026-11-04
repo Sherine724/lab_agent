@@ -77,7 +77,9 @@ const login = async () => {
     if (res.code == 200) {
       ElMessage.success('登录成功')
       saveLoginData(res.data)
-      await router.push('/manager/home')
+      //按角色跳转：学生去实验室预约页，管理员去后台首页
+      const target = res.data.user?.role === 'student' ? '/student/labs' : '/manager/home'
+      await router.push(target)
     }
     //
   } catch (e) {

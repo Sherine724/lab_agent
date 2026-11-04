@@ -1,11 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { getToken } from '@/utils/auth'
+import { getToken, getUserInfo } from '@/utils/auth'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   //要让页面不整个变化跳转，要使用嵌套路由，让左侧的菜单栏保持不动
   routes: [
-    { path: '/', redirect: '/manager/home' },
+    //根路径按角色跳转：学生去实验室预约页，管理员去后台首页
+    {
+      path: '/',
+      redirect: () => (getUserInfo()?.role === 'student' ? '/student/labs' : '/manager/home')
+    },
     {
       path: '/manager',
       name: 'Layout',
@@ -19,6 +23,29 @@ const router = createRouter({
         { path: 'password', name: 'Password', component: () => import('@/views/password.vue') }
       ]
     },
+    {
+      //学生端：和管理端共用同一个Layout，菜单在Layout里按角色区分
+      path: '/student',
+      name: 'StudentLayout',
+      component: () => import('@/layouts/Layout.vue'),
+      children: [
+        {
+          path: 'labs',
+          name: 'StudentLabList',
+          component: () => import('@/views/student/LabList.vue')
+        },
+        {
+          path: 'labs/:id',
+          name: 'StudentLabDetail',
+          component: () => import('@/views/student/LabDetail.vue')
+        },
+        {
+          path: 'reservations',
+          name: 'MyReservation',
+          component: () => import('@/views/student/MyReservation.vue')
+        }
+      ]
+    },
     { path: '/login', name: 'Login', component: () => import('@/views/Login.vue') },
     { path: '/register', name: 'Register', component: () => import('@/views/Register.vue') }
   ]
@@ -30,10 +57,15 @@ router.beforeEach((to, from) => {
   //console.log('token:', token)
   if (to.path === '/login' || to.path === '/register') {
     return true
-  } else {
-    //console.log('当前前往的页面:', to.path)
-    return token ? true : '/login'
   }
+  if (!token) {
+    return '/login'
+  }
+  //学生角色不允许进入/manager管理端页面，统一跳回学生端
+  if (to.path.startsWith('/manager') && getUserInfo()?.role !== 'admin') {
+    return '/student/labs'
+  }
+  return true
   //   if (to.path.startsWith('/manager') && !token) {
   //     return '/login'
   //   }

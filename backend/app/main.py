@@ -2,9 +2,10 @@ from fastapi import FastAPI,HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from app.models.user import User
-#显式导入模型，让Base.metadata.create_all能建出labs和equipments两张表
+#显式导入模型，让Base.metadata.create_all能建出labs、equipments和reservations几张表
 from app.models.lab import Lab
 from app.models.equipment import Equipment
+from app.models.reservation import Reservation
 from app.database import Base,engine
 from app.api import api
 from app.config import CORS_ORIGINS,UPLOAD_DIR
