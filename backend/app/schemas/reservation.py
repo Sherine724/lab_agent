@@ -9,6 +9,17 @@ class ReservationCreateRequest(BaseModel):
     end_time:datetime
     purpose:str|None=None
 
+class ReservationUpdateRequest(BaseModel):
+    """学生修改预约：只允许改时段和用途，改完重新进入待审核"""
+    start_time:datetime
+    end_time:datetime
+    purpose:str|None=None
+
+class ReservationReviewRequest(BaseModel):
+    """管理员审核：approve=True通过，False驳回"""
+    approve:bool
+    review_comment:str|None=None
+
 class ReservationResponse(BaseModel):
     id:int
     user_id:int
@@ -22,6 +33,7 @@ class ReservationResponse(BaseModel):
     end_time:datetime
     purpose:str|None=None
     status:int
+    review_comment:str|None=None
     create_time:datetime|None=None
 
     model_config=ConfigDict(from_attributes=True)

@@ -19,7 +19,8 @@ class Reservation(Base):
     start_time:Mapped[datetime]=mapped_column(DateTime,comment="预约开始时间",nullable=False)
     end_time:Mapped[datetime]=mapped_column(DateTime,comment="预约结束时间",nullable=False)
     purpose:Mapped[str|None]=mapped_column(String(200),comment="预约用途")
-    status:Mapped[int]=mapped_column(default=1,comment="状态：0-已取消，1-已预约")
+    status:Mapped[int]=mapped_column(default=1,comment="状态：0-已取消，1-待审核，2-已通过，3-已拒绝")
+    review_comment:Mapped[str|None]=mapped_column(String(200),comment="审核意见（管理员通过/驳回时填写）")
 
     user:Mapped["User"]=relationship()
     lab:Mapped["Lab"]=relationship()

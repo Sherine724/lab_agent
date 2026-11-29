@@ -1,6 +1,11 @@
+import asyncio
+import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI,HTTPException
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
+from app.tasks.reservation_scanner import expired_reservation_scanner
+from app.tasks.rag_warmup import rag_warmup
 from app.models.user import User
 #显式导入模型，让Base.metadata.create_all能建出labs、equipments和reservations几张表
 from app.models.lab import Lab
@@ -20,7 +25,22 @@ from app.common.exceptions import (
     )
 
 Base.metadata.create_all(bind=engine)
-app=FastAPI()
+
+#让应用自己的logger.info能输出到控制台（root logger默认没有handler，INFO会被丢弃）
+logging.basicConfig(level=logging.INFO)
+
+@asynccontextmanager
+async def lifespan(app:FastAPI):
+    """应用生命周期钩子：启动时拉起过期待审核预约的后台扫描任务
+    和RAG向量索引预热任务（预热不阻塞启动，应用先可用，索引后台建），
+    关闭时取消它们，避免服务停了任务还挂在事件循环上"""
+    task=asyncio.create_task(expired_reservation_scanner())
+    warmup_task=asyncio.create_task(rag_warmup())
+    yield
+    task.cancel()
+    warmup_task.cancel()
+
+app=FastAPI(lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

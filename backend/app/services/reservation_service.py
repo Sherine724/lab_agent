@@ -6,7 +6,12 @@ from app.models.equipment import Equipment
 from app.models.reservation import Reservation
 from app.schemas.lab import LabResponse
 from app.schemas.equipment import EquipmentResponse
-from app.schemas.reservation import ReservationCreateRequest,ReservationResponse
+from app.schemas.reservation import (
+    ReservationCreateRequest,
+    ReservationUpdateRequest,
+    ReservationReviewRequest,
+    ReservationResponse
+)
 from app.common.exceptions import BusinessException
 from app.common.response import PageResponse
 
@@ -54,12 +59,16 @@ def _count_overlap(
         lab_id:int,
         equipment_id:int|None,
         start_time:datetime,
-        end_time:datetime
+        end_time:datetime,
+        exclude_id:int|None=None
 )->int:
     """统计同一预约对象在[start_time,end_time)内已有的有效预约数。
-    两个时间段重叠的判定条件：对方开始时间<我的结束时间 且 对方结束时间>我的开始时间"""
+    两个时间段重叠的判定条件：对方开始时间<我的结束时间 且 对方结束时间>我的开始时间。
+    待审核(1)和已通过(2)都占名额：如果只算已通过的，
+    同一时段可以无限提交待审核单，管理员通过时才发现冲突就晚了。
+    exclude_id用于修改/审核时把自己排除掉，不然自己会和自己冲突"""
     query=db.query(Reservation).filter(
-        Reservation.status==1,
+        Reservation.status.in_([1,2]),
         Reservation.target_type==target_type,
         Reservation.lab_id==lab_id,
         Reservation.start_time<end_time,
@@ -67,7 +76,17 @@ def _count_overlap(
     )
     if target_type=="equipment":
         query=query.filter(Reservation.equipment_id==equipment_id)
+    if exclude_id is not None:
+        query=query.filter(Reservation.id!=exclude_id)
     return query.count()
+
+def _get_time_limit(db:Session,reservation:Reservation)->int:
+    """预约对象的时段容量上限：设备=数量，实验室=学生容量(未设置按1)"""
+    if reservation.target_type=="equipment":
+        equipment=db.query(Equipment).filter(Equipment.id==reservation.equipment_id).first()
+        return (equipment.quantity if equipment else 1) or 1
+    lab=db.query(Lab).filter(Lab.id==reservation.lab_id).first()
+    return (lab.capacity if lab else 1) or 1
 
 def create_reservation(db:Session,user:User,data:ReservationCreateRequest):
     """学生创建预约：先做基础校验，再做时段容量校验"""
@@ -150,15 +169,137 @@ def get_my_reservation_page(
     )
 
 def cancel_reservation(db:Session,user_id:int,reservation_id:int):
-    """取消预约：只能取消自己的、未开始的、状态正常的预约"""
+    """取消预约：只能取消自己的、未开始的、待审核或已通过的预约"""
     reservation=db.query(Reservation).filter(Reservation.id==reservation_id).first()
     if not reservation:
         raise BusinessException(message="预约记录不存在")
     if reservation.user_id!=user_id:
         raise BusinessException(message="不能取消别人的预约",code=403)
-    if reservation.status!=1:
+    if reservation.status==0:
         raise BusinessException(message="该预约已经取消过了")
+    if reservation.status==3:
+        raise BusinessException(message="已被拒绝的预约无需取消")
     if reservation.start_time<=datetime.now():
         raise BusinessException(message="预约已经开始，无法取消")
     reservation.status=0
     db.commit()
+
+def update_reservation(db:Session,user:User,reservation_id:int,data:ReservationUpdateRequest):
+    """学生修改预约：只能改自己的、未开始的、待审核或已通过的预约；
+    修改后重新回到待审核，因为时段变了需要管理员重新把关"""
+    reservation=db.query(Reservation).filter(Reservation.id==reservation_id).first()
+    if not reservation:
+        raise BusinessException(message="预约记录不存在")
+    if reservation.user_id!=user.id:
+        raise BusinessException(message="不能修改别人的预约",code=403)
+    if reservation.status not in (1,2):
+        raise BusinessException(message="已取消或已被拒绝的预约不能修改")
+    if reservation.start_time<=datetime.now():
+        raise BusinessException(message="预约已经开始，无法修改")
+    if data.end_time<=data.start_time:
+        raise BusinessException(message="结束时间必须晚于开始时间")
+    if data.start_time<datetime.now():
+        raise BusinessException(message="开始时间不能早于当前时间")
+    #新时段仍要做容量校验，exclude_id把自己排除，否则自己会和自己冲突
+    overlap=_count_overlap(
+        db,
+        target_type=reservation.target_type,
+        lab_id=reservation.lab_id,
+        equipment_id=reservation.equipment_id,
+        start_time=data.start_time,
+        end_time=data.end_time,
+        exclude_id=reservation.id
+    )
+    if overlap>=_get_time_limit(db,reservation):
+        raise BusinessException(message="该时间段的预约名额已满，请换个时间段")
+    reservation.start_time=data.start_time
+    reservation.end_time=data.end_time
+    reservation.purpose=data.purpose
+    reservation.status=1
+    #上一轮的审核意见已经不适用于新时段，清空
+    reservation.review_comment=None
+    db.commit()
+    db.refresh(reservation)
+    return ReservationResponse.model_validate(reservation)
+
+def delete_reservation(db:Session,user_id:int,reservation_id:int):
+    """学生删除预约：只能删自己的，物理删除记录"""
+    reservation=db.query(Reservation).filter(Reservation.id==reservation_id).first()
+    if not reservation:
+        raise BusinessException(message="预约记录不存在")
+    if reservation.user_id!=user_id:
+        raise BusinessException(message="不能删除别人的预约",code=403)
+    db.delete(reservation)
+    db.commit()
+
+def get_admin_reservation_page(
+        db:Session,
+        page:int,
+        page_size:int,
+        status:int|None=None,
+        target_type:str|None=None
+):
+    """管理端：预约审核分页列表，可按状态和预约类型过滤"""
+    query=db.query(Reservation)
+    if status is not None:
+        query=query.filter(Reservation.status==status)
+    if target_type:
+        query=query.filter(Reservation.target_type==target_type)
+    total=query.count()
+    items=(
+        query.order_by(Reservation.create_time.desc())
+        .offset((page-1)*page_size)
+        .limit(page_size)
+        .all()
+    )
+    return PageResponse(
+        list=[ReservationResponse.model_validate(item) for item in items],
+        total=total
+    )
+
+def review_reservation(db:Session,reservation_id:int,data:ReservationReviewRequest):
+    """管理员审核：只能审待审核状态的预约；通过时要再次校验容量，
+    因为提交后到审核前，同时段的名额可能已经被别的预约占掉"""
+    reservation=db.query(Reservation).filter(Reservation.id==reservation_id).first()
+    if not reservation:
+        raise BusinessException(message="预约记录不存在")
+    if reservation.status!=1:
+        raise BusinessException(message="只有待审核的预约才能审核")
+    if data.approve:
+        overlap=_count_overlap(
+            db,
+            target_type=reservation.target_type,
+            lab_id=reservation.lab_id,
+            equipment_id=reservation.equipment_id,
+            start_time=reservation.start_time,
+            end_time=reservation.end_time,
+            exclude_id=reservation.id
+        )
+        if overlap>=_get_time_limit(db,reservation):
+            raise BusinessException(message="该时间段的预约名额已满，无法通过，请驳回此预约")
+        reservation.status=2
+    else:
+        reservation.status=3
+    reservation.review_comment=data.review_comment
+    db.commit()
+    db.refresh(reservation)
+    return ReservationResponse.model_validate(reservation)
+
+def auto_cancel_expired(db:Session)->int:
+    """自动取消过期的待审核申请：整个预约时段都已过去还没人审核，
+    不可能再通过使用，却一直占着名额，由后台定时任务扫描释放。
+    过期条件是end_time<now而不是start_time<now：
+    开始时间过了但还没结束的申请，管理员补审通过后学生仍可使用。
+    只处理待审核(1)，已通过(2)的过期预约是有效历史记录，不动。
+    返回本次取消的条数"""
+    expired=(
+        db.query(Reservation)
+        .filter(Reservation.status==1,Reservation.end_time<datetime.now())
+        .all()
+    )
+    for reservation in expired:
+        reservation.status=0
+        reservation.review_comment="待审核申请已过期，系统自动取消"
+    if expired:
+        db.commit()
+    return len(expired)
