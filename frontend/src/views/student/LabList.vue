@@ -21,7 +21,13 @@
       <div v-loading="loading">
         <el-empty v-if="!loading && labList.length === 0" description="暂无可预约的实验室" />
         <el-row :gutter="16">
-          <el-col v-for="lab in labList" :key="lab.id" :span="8" style="margin-bottom: 16px">
+          <el-col
+            v-for="(lab, i) in labList"
+            :key="lab.id"
+            v-reveal="i"
+            :span="8"
+            style="margin-bottom: 16px"
+          >
             <el-card
               shadow="hover"
               :body-style="{ padding: '0' }"
@@ -122,7 +128,7 @@ onMounted(() => {
 .lab-image-box {
   height: 160px;
   overflow: hidden;
-  background-color: #f5f7fa;
+  background-color: var(--el-fill-color-light);
 }
 .lab-image {
   width: 100%;

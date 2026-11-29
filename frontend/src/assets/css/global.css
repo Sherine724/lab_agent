@@ -14,8 +14,8 @@ body,
 body {
     font-family: "Microsoft YaHei", sans-serif;
     font-size: 14px;
-    color: #303133;
-    background-color: #f5f7fa;
+    color: var(--el-text-color-primary);
+    background-color: var(--app-bg);
 }
 
 /* 清除标题默认边距 */
@@ -39,7 +39,7 @@ ol {
 
 /* 链接 */
 a {
-    color: blue;
+    color: var(--el-color-primary);
     text-decoration: none;
 }
 
@@ -50,4 +50,201 @@ img {
 
 .el-tooltip_trigger{
     outline:none !important;
+}
+
+/* ===== 设计变量：全站主题只改这一段 ===== */
+:root {
+    /* 品牌色（现代靛蓝）：--el-color-primary系列是Element Plus的主题注入点，
+       改品牌色时九个变量要成套换（light-N = 与白色混合N*10%，dark-2 = 与黑色混合20%） */
+    --app-brand: #4a6cf7;
+    --app-brand-dark: #3b56c6;
+    --app-bg: #f3f5f9;
+    --app-radius: 10px;
+    --app-shadow: 0 2px 12px rgba(30, 42, 74, 0.06);
+    --app-shadow-hover: 0 8px 24px rgba(30, 42, 74, 0.12);
+    /* 毛玻璃顶栏底色（半透明，配合backdrop-filter） */
+    --app-header-bg: rgba(255, 255, 255, 0.78);
+
+    --el-color-primary: #4a6cf7;
+    --el-color-primary-light-3: #8098f9;
+    --el-color-primary-light-5: #a4b6fb;
+    --el-color-primary-light-7: #c9d3fd;
+    --el-color-primary-light-8: #dbe2fd;
+    --el-color-primary-light-9: #edf0fe;
+    --el-color-primary-dark-2: #3b56c6;
+    --el-border-radius-base: 6px;
+}
+
+/* ===== 暗色模式 =====
+   html.dark时Element Plus自带的暗色变量（dark/css-vars.css）接管组件配色，
+   这里只需覆盖应用自定义变量；
+   主色的light色阶也要重调——暗色下它们应是与深色底混合的结果，
+   沿用亮色的"混白"色阶会出现刺眼的浅色块 */
+html.dark {
+    --app-bg: #0f1420;
+    --app-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+    --app-shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --app-header-bg: rgba(17, 23, 38, 0.78);
+
+    --el-color-primary-light-3: #3c53b5;
+    --el-color-primary-light-5: #324389;
+    --el-color-primary-light-7: #28335c;
+    --el-color-primary-light-8: #242a46;
+    --el-color-primary-light-9: #1e2536;
+}
+
+/* ===== Element Plus 质感统一 ===== */
+/* 卡片：去边框、大圆角、柔和阴影。
+   按shadow属性的三种档位分别覆盖，never档（助手页）保持无阴影不受影响 */
+.el-card {
+    --el-card-border-radius: var(--app-radius);
+    border: none;
+}
+.el-card.is-always-shadow {
+    box-shadow: var(--app-shadow);
+}
+.el-card.is-hover-shadow:hover,
+.el-card.is-hover-shadow:focus {
+    box-shadow: var(--app-shadow-hover);
+}
+
+/* 表格表头：全站统一（用Element变量，暗色模式自动适配），
+   后续各页面可去掉行内header-cell-style */
+.el-table th.el-table__cell {
+    background-color: var(--el-fill-color-light);
+    color: var(--el-text-color-secondary);
+    font-weight: 600;
+}
+
+/* 弹窗圆角跟卡片一致 */
+.el-dialog {
+    border-radius: 12px;
+}
+
+/* 分页：统一右对齐并与表格拉开间距 */
+.el-pagination {
+    margin-top: 16px;
+    justify-content: flex-end;
+}
+
+/* ===== 顶部路由进度条（由utils/progress.js驱动） ===== */
+.route-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    width: 0;
+    background: linear-gradient(90deg, var(--app-brand), #8b5cf6);
+    z-index: 3100;
+    opacity: 0;
+    pointer-events: none;
+    border-radius: 0 2px 2px 0;
+}
+/*active：慢速缓动爬到80%，模拟"加载中"的心理预期*/
+.route-progress.active {
+    opacity: 1;
+    width: 80%;
+    transition: width 2.5s cubic-bezier(0.1, 0.8, 0.2, 1), opacity 0.2s;
+}
+/*done：冲到100%并淡出*/
+.route-progress.done {
+    width: 100%;
+    opacity: 0;
+    transition: width 0.3s ease, opacity 0.4s 0.1s;
+}
+
+/* ===== 路由过渡动画（Layout的router-view transition使用） ===== */
+.fade-slide-enter-active,
+.fade-slide-leave-active {
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.fade-slide-enter-from {
+    opacity: 0;
+    transform: translateY(12px);
+}
+.fade-slide-leave-to {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+/* ===== 滚动进场动画（配合main.js注册的v-reveal指令） ===== */
+.reveal-init {
+    opacity: 0;
+    transform: translateY(16px);
+}
+.reveal-in {
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+/* ===== 登录/注册页共用布局 ===== */
+.auth-container {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: linear-gradient(135deg, #1e2a4a 0%, #3b56c6 55%, #4a6cf7 100%);
+    position: relative;
+    overflow: hidden;
+}
+/* 两个装饰性光斑，让渐变背景不单调 */
+.auth-container::before {
+    content: "";
+    position: absolute;
+    width: 480px;
+    height: 480px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    top: -140px;
+    right: -100px;
+}
+.auth-container::after {
+    content: "";
+    position: absolute;
+    width: 320px;
+    height: 320px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    bottom: -90px;
+    left: -70px;
+}
+.auth-box {
+    width: 400px;
+    background: var(--el-bg-color-overlay);
+    border-radius: 16px;
+    padding: 44px 40px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+    position: relative;
+    z-index: 1;
+}
+.auth-logo {
+    display: block;
+    width: 56px;
+    margin: 0 auto 14px;
+}
+.auth-title {
+    text-align: center;
+    font-size: 22px;
+    color: var(--el-text-color-primary);
+    margin-bottom: 8px;
+}
+.auth-subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+    margin-bottom: 28px;
+}
+.auth-submit {
+    width: 100%;
+    margin-top: 4px;
+}
+.auth-links {
+    text-align: right;
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--el-text-color-regular);
+}
+.auth-links a {
+    color: var(--el-color-primary);
 }

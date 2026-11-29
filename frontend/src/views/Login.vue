@@ -1,10 +1,11 @@
 <template>
-  <div class="login-container">
-    <div class="login-box">
-      <h1 style="text-align: center; font-size: 24px">实验室预约系统</h1>
-      <div style="margin-top: 10px; margin-bottom: 10px">基于AI Agent智能预约系统</div>
+  <div class="auth-container">
+    <div class="auth-box">
+      <img class="auth-logo" src="@/assets/imgs/logo.png" alt="logo" />
+      <h1 class="auth-title">实验室预约系统</h1>
+      <div class="auth-subtitle">基于AI Agent智能预约系统</div>
 
-      <el-form ref="formRef" :rules="rules" :model="form" style="max-width: 600px">
+      <el-form ref="formRef" :rules="rules" :model="form">
         <el-form-item prop="username">
           <el-input
             size="large"
@@ -26,13 +27,16 @@
         </el-form-item>
 
         <div>
-          <el-button type="primary" style="width: 100%" @click="login" :loading="loadingValue"
+          <el-button
+            type="primary"
+            size="large"
+            class="auth-submit"
+            @click="login"
+            :loading="loadingValue"
             >登录</el-button
           >
-          <div style="text-align: right; margin-top: 10px">
-            还没有账号？请<router-link style="color: var(--el-color-primary)" to="/register"
-              >注册</router-link
-            >
+          <div class="auth-links">
+            还没有账号？请<router-link to="/register">注册</router-link>
           </div>
         </div>
       </el-form>
@@ -88,20 +92,3 @@ const login = async () => {
   }
 }
 </script>
-
-<style scoped>
-.login-container {
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.login-box {
-  width: 380px;
-  border-radius: 8px;
-  box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
-  padding: 40px;
-  text-align: center;
-  background-color: white;
-}
-</style>

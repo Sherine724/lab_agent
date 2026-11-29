@@ -50,3 +50,43 @@ export function cancelReservationApi(reservationId) {
     method: 'put'
   })
 }
+
+/*学生端：修改预约（修改后重新进入待审核）*/
+export function updateReservationApi(reservationId, data) {
+  return request({
+    url: `/api/reservation/${reservationId}`,
+    method: 'put',
+    data
+  })
+}
+
+/*学生端：删除预约记录*/
+export function deleteReservationApi(reservationId) {
+  return request({
+    url: `/api/reservation/${reservationId}`,
+    method: 'delete'
+  })
+}
+
+/*管理端：预约审核分页列表*/
+export function getAdminReservationPageApi(params) {
+  return request({
+    url: '/api/reservation/admin/page',
+    method: 'get',
+    params: {
+      page: params.page,
+      page_size: params.pageSize,
+      status: params.status,
+      target_type: params.targetType
+    }
+  })
+}
+
+/*管理端：审核预约（通过/驳回）*/
+export function reviewReservationApi(reservationId, data) {
+  return request({
+    url: `/api/reservation/admin/${reservationId}/review`,
+    method: 'put',
+    data
+  })
+}

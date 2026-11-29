@@ -1,9 +1,8 @@
 <template>
-  <div class="register-container">
-    <div class="register-box">
-      <h1 style="text-align: center; font-size: 24px; margin-bottom: 10px">
-        欢迎注册实验室预约系统
-      </h1>
+  <div class="auth-container">
+    <div class="auth-box">
+      <img class="auth-logo" src="@/assets/imgs/logo.png" alt="logo" />
+      <h1 class="auth-title">欢迎注册实验室预约系统</h1>
 
       <el-form ref="formRef" :rules="rules" :model="form" label-width="0px" style="max-width: 100%">
         <el-form-item prop="username">
@@ -38,13 +37,16 @@
         </el-form-item>
 
         <div>
-          <el-button type="primary" style="width: 100%" @click="register" :loading="loadingValue"
+          <el-button
+            type="primary"
+            size="large"
+            class="auth-submit"
+            @click="register"
+            :loading="loadingValue"
             >注册</el-button
           >
-          <div style="text-align: right; margin-top: 10px">
-            已有账号？请<router-link style="color: var(--el-color-primary)" to="/login"
-              >登录</router-link
-            >
+          <div class="auth-links">
+            已有账号？请<router-link to="/login">登录</router-link>
           </div>
         </div>
       </el-form>
@@ -77,10 +79,9 @@ const formRef = ref()
 const validatePass = (rule, value, callback) => {
   if (value === '') {
     callback(new Error('请确认密码'))
+  } else if (value != form.password) {
+    callback(new Error('两次密码输入不一致'))
   } else {
-    if (value != form.password) {
-      callback(new Error('两次密码输入不一致'))
-    }
     callback()
   }
 }
@@ -112,18 +113,8 @@ const register = async () => {
 </script>
 
 <style scoped>
-.register-container {
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-}
-.register-box {
-  width: 380px;
-  border-radius: 8px;
-  box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
-  padding: 40px;
-  text-align: center;
-  background-color: white;
+/*注册页没有副标题，标题直接接表单，下边距放大一点和登录页视觉对齐*/
+.auth-title {
+  margin-bottom: 26px;
 }
 </style>

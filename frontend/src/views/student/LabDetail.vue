@@ -186,7 +186,7 @@ const handleSubmit = async () => {
       end_time: form.timeRange[1],
       purpose: form.purpose || null
     })
-    ElMessage.success('预约成功，可在"我的预约"中查看')
+    ElMessage.success('预约申请已提交，等待管理员审核，可在"我的预约"中查看')
     dialogVisible.value = false
   } catch (e) {
   } finally {
